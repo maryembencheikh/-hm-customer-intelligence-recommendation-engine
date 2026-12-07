@@ -37,3 +37,12 @@ htmlcov/
 
 # IDE
 .vscode/
+# H&M dataset and generated artifacts
+data/raw/
+data/interim/
+data/processed/
+*.parquet
+
+# Raw VS Code hot-exit buffers used to recover the notebooks (2026-12-07).
+# Kept locally as evidence; the restored notebooks are in notebooks/.
+.recovery/
