@@ -1,0 +1,26 @@
+# Render Blueprint: public demo API (free plan), synthetic data only.
+# The image (docker/api-demo.Dockerfile) contains the code and a dataset
+# generated at build time; no H&M / Kaggle data, model or secret is used.
+services:
+  - type: web
+    name: hm-reco-demo-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./docker/api-demo.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:  # rebuild only when the demo API image can change
+      paths:
+        - src/hm_reco/__init__.py
+        - src/hm_reco/config.py
+        - src/hm_reco/data/**
+        - src/hm_reco/api/**
+        - src/hm_reco/demo/**
+        - docker/api-demo.Dockerfile
+        - docker/requirements-api.txt
+        - render.yaml
+    envVars:
+      - key: HM_RECO_MODE
+        value: demo

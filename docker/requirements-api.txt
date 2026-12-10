@@ -1,0 +1,4 @@
+# Runtime dependencies of the FastAPI container (versions tested locally).
+duckdb==2.0.1
+fastapi==0.165.2
+uvicorn==0.56.0

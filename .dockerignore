@@ -1,0 +1,11 @@
+# Allow-list: only the source code and the Docker files enter the build
+# context. Everything else (.git, .venv, .recovery, notebooks, data/, models/,
+# temporary and personal files) is excluded by the first rule. The recommendation
+# Parquet files are mounted at runtime by compose.yaml, never copied.
+*
+!src/
+!docker/
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+**/.gitkeep

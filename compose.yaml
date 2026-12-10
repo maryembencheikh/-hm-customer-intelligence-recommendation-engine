@@ -1,0 +1,32 @@
+# docker compose up --build
+#   Streamlit: http://localhost:8501   API: http://localhost:8000 (docs: /docs)
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      # Only runtime data: the precomputed recommendation sample, read-only.
+      - ./data/processed/production/recommendations_sample:/app/data/processed/production/recommendations_sample:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: docker/ui.Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      HM_RECO_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

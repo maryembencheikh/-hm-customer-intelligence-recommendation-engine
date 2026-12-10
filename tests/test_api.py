@@ -43,7 +43,7 @@ def test_health_ok(recs_dir):
     with TestClient(create_app(recs_dir)) as client:
         r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "customers": 2, "recommendations": 24, "detail": None}
+    assert r.json() == {"status": "ok", "mode": "production", "customers": 2, "recommendations": 24, "detail": None}
 
 
 def test_recommendations_ordered_with_flags(recs_dir):
@@ -55,7 +55,8 @@ def test_recommendations_ordered_with_flags(recs_dir):
     recs = body["recommendations"]
     assert [x["rank"] for x in recs] == list(range(1, 13))
     assert recs[0] == {"rank": 1, "article_id": "0000000001", "score": 0.99, "from_popularity": True,
-                       "from_itemcf": False, "from_repurchase": False, "from_spc": False}
+                       "from_itemcf": False, "from_repurchase": False, "from_spc": False,
+                       "product_name": None, "category": None, "colour": None, "price": None}
     assert recs[1]["from_itemcf"] is True
     assert recs[2]["from_repurchase"] is False  # NULL flag
     assert recs[11]["from_spc"] is True
@@ -95,3 +96,26 @@ def test_default_location_from_hm_reco_root(recs_dir, monkeypatch):
     monkeypatch.setenv("HM_RECO_ROOT", str(root))
     with TestClient(create_app()) as client:
         assert client.get("/recommendations/c2").status_code == 200
+
+
+def test_data_copied_after_startup_is_picked_up(tmp_path, monkeypatch):
+    """Regression: the API started before the Parquet parts were copied
+    (uvicorn --reload ignores .parquet files) kept answering 503 forever."""
+    root = tmp_path / "project"
+    monkeypatch.setenv("HM_RECO_ROOT", str(root))
+    with TestClient(create_app()) as client:
+        r = client.get("/health")
+        assert r.status_code == 503
+        assert "no part-*.parquet" in r.json()["detail"]
+
+        # The data arrives while the server is running, as in the reported case.
+        d = root / "data" / "processed" / "production" / "recommendations_sample"
+        d.mkdir(parents=True)
+        _recs("c1", 1).to_parquet(d / "part-00000.parquet", index=False)
+        _recs("c2", 2).to_parquet(d / "part-00001.parquet", index=False)
+
+        r = client.get("/health")
+        assert r.status_code == 200
+        assert r.json() == {"status": "ok", "mode": "production", "customers": 2, "recommendations": 24, "detail": None}
+        recs = client.get("/recommendations/c2").json()["recommendations"]
+        assert [x["rank"] for x in recs] == list(range(1, 13))

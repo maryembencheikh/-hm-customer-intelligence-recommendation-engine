@@ -1,0 +1,4 @@
+# Streamlit Community Cloud reads this file first (entrypoint directory), so the
+# UI does not install the engine's dependencies (LightGBM, DuckDB, FastAPI).
+streamlit==1.68.0
+httpx==0.29.0

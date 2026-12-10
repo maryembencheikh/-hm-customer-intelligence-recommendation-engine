@@ -1,0 +1,3 @@
+# Runtime dependencies of the Streamlit container (versions tested locally).
+streamlit==1.68.0
+httpx==0.29.0
